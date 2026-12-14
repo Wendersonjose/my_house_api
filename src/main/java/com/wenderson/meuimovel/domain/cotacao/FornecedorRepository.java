@@ -20,4 +20,9 @@ public interface FornecedorRepository
             UUID id,
             UUID familiaId
     );
+
+    List<Fornecedor> findAllByFamiliaIdAndIdIn(
+            UUID familiaId,
+            List<UUID> ids
+    );
 }

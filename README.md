@@ -1,5 +1,4 @@
-
-# 🏠 Minha Casa API
+# Minha Casa API
 
 Backend REST para gestão imobiliária e financeira familiar, desenvolvido com Java 17, Spring Boot 4.1.1 e PostgreSQL.
 
@@ -7,9 +6,9 @@ O projeto **Minha Casa** nasceu para controlar a aquisição de um imóvel e evo
 
 Além da finalidade prática, o projeto é utilizado para estudar engenharia de software, arquitetura backend, segurança, persistência de dados e desenvolvimento de APIs REST.
 
-> **Status:** desenvolvimento ativo. O módulo de imóveis está implementado. Os módulos financeiros estão em evolução na branch `feature/modulo-financas-casal`. Ainda existem pendências de integração, segurança e homologação antes do uso em produção.
+> **Status (09/12/2026):** desenvolvimento ativo. O módulo de cotações está implementado e validado localmente na branch `feat/modulo-cotacoes`, com 90 testes aprovados na suíte completa. Merge, deploy e homologação da versão publicada ainda pendentes.
 
-## 🎯 Objetivos
+## Objetivos
 
 O sistema está sendo desenvolvido para:
 
@@ -28,7 +27,7 @@ O objetivo arquitetural é manter um único backend, com módulos separados por 
 
 ---
 
-## 🛠️ Stack tecnológica
+## Stack tecnológica
 
 | Tecnologia | Utilização |
 |---|---|
@@ -52,7 +51,7 @@ O objetivo arquitetural é manter um único backend, com módulos separados por 
 | Insomnia | Testes manuais de endpoints |
 | IntelliJ IDEA | Ambiente de desenvolvimento |
 
-### Frontend planejado
+### Frontend em repositório separado
 
 - React
 - TypeScript
@@ -63,11 +62,11 @@ O objetivo arquitetural é manter um único backend, com módulos separados por 
 - Gestão de documentos
 - Visualização compartilhada por família
 
-O frontend ainda não faz parte deste repositório.
+O frontend é desenvolvido separadamente em [my_house_frontend](https://github.com/Wendersonjose/my_house_frontend). A integração do módulo de cotações depende da publicação e validação da API.
 
 ---
 
-## 🏗️ Arquitetura
+## Arquitetura
 
 A aplicação segue uma arquitetura modular em camadas.
 
@@ -134,9 +133,9 @@ PostgreSQL, com evolução estrutural controlada exclusivamente por migrations F
 
 ---
 
-## 📂 Estrutura do projeto
+## Estrutura do projeto
 
-Estrutura resumida da branch de desenvolvimento:
+Estrutura resumida do backend na branch `feat/modulo-cotacoes`:
 
 ```text
 meu-imovel-api/
@@ -155,7 +154,9 @@ meu-imovel-api/
 │   │   │   │   ├── CategoriaController.java
 │   │   │   │   ├── ContaController.java
 │   │   │   │   ├── LancamentoController.java
-│   │   │   │   └── ResumoCompetenciaController.java
+│   │   │   │   ├── ResumoCompetenciaController.java
+│   │   │   │   ├── FornecedorController.java
+│   │   │   │   └── CotacaoController.java
 │   │   │   |
 │   │   │   ├── domain/
 │   │   │   │   ├── imovel/
@@ -167,6 +168,8 @@ meu-imovel-api/
 │   │   │   │   │   ├── ImovelNaoEncontradoException.java
 │   │   │   │   │   └── DTOs de imóvel
 │   │   │   │   |
+│   │   │   │   ├── manutencao/
+│   │   │   │   ├── cotacao/
 │   │   │   │   └── financas/
 │   │   │   │       ├── AutorizacaoFamiliaService.java
 │   │   │   │       ├── MembroFamiliaRepository.java
@@ -199,7 +202,13 @@ meu-imovel-api/
 │   │           ├── V2__alter_table_imovel_add_dados_cadastrais.sql
 │   │           ├── V3__add_unique_constraints_imovel.sql
 │   │           ├── V4__create_financas_familia.sql
-│   │           └── V5__views_graficos_financeiros.sql
+│   │           ├── V5__views_graficos_financeiros.sql
+│   │           ├── V6__create_table_documento.sql
+│   │           ├── V7__add_exclusao_logica_documento.sql
+│   │           ├── V8__create_table_manutencao.sql
+│   │           ├── V9__add_versao_manutencao.sql
+│   │           ├── V10__create_tables_cotacoes.sql
+│   │           └── V11__allow_multiple_selected_cotacoes.sql
 │   |
 │   └── test/
 │       └── java/com/wenderson/meuimovel/
@@ -214,7 +223,7 @@ A organização por domínio facilita a manutenção e a evolução incremental 
 
 ---
 
-## 🗄️ Banco de dados
+## Banco de dados
 
 O sistema utiliza PostgreSQL local no ambiente de desenvolvimento e PostgreSQL hospedado no Supabase.
 
@@ -240,8 +249,14 @@ O Hibernate não deve criar ou alterar tabelas automaticamente.
 | V3 | Restrições de unicidade e prevenção de duplicidades |
 | V4 | Criação do schema financeiro familiar |
 | V5 | Views para relatórios e indicadores financeiros |
+| V6 | Criação da tabela de documentos |
+| V7 | Exclusão lógica de documentos |
+| V8 | Criação da tabela de manutenções |
+| V9 | Versionamento de manutenções |
+| V10 | Criação das tabelas de fornecedores, cotações e itens |
+| V11 | Permitir múltiplas cotações selecionadas por manutenção |
 
-As migrations V4 e V5 estão na branch de desenvolvimento e não fazem parte da `main` atual.
+As migrations V1 a V10 permanecem inalteradas em relação ao HEAD da branch atual. A V11 foi validada no ambiente de testes e não deve ser editada após aplicação.
 
 ### Schema `public`
 
@@ -253,7 +268,7 @@ public.imovel
 
 ### Schema `financas`
 
-O módulo financeiro possui oito tabelas:
+O schema reúne as tabelas financeiras e de gestão do imóvel:
 
 | Tabela | Responsabilidade |
 |---|---|
@@ -265,6 +280,11 @@ O módulo financeiro possui oito tabelas:
 | fin_orcamento | Limites mensais de orçamento |
 | fin_transferencia | Transferências entre contas |
 | fin_imovel_familia | Associação entre imóveis e famílias |
+| fin_documento | Metadados de documentos |
+| fin_manutencao | Manutenções e reformas |
+| fin_fornecedor | Fornecedores da família |
+| fin_cotacao | Cotações por manutenção |
+| fin_cotacao_item | Itens e subtotais da cotação |
 
 O schema financeiro foi modelado com chaves estrangeiras e restrições para preservar a integridade dos dados entre famílias.
 
@@ -291,7 +311,7 @@ As views não substituem a autorização na camada de aplicação.
 
 ---
 
-## 🏠 Módulo de imóveis
+## Módulo de imóveis
 
 O domínio de imóveis está implementado e permite:
 
@@ -388,11 +408,11 @@ A operação também devolve o cabeçalho `Location`.
 
 Em caso de duplicidade, retorna `409 Conflict`.
 
-> O Bearer Token é exigido na branch financeira. Na `main` atual, a configuração de segurança ainda não foi integrada.
+> Utilize Bearer Token nas rotas protegidas. A autorização por recurso deve ser conferida na versão publicada.
 
 ---
 
-## 👨‍👩‍👧 Módulo financeiro familiar
+## Módulo financeiro familiar
 
 O módulo financeiro foi projetado para dois ou mais usuários de uma mesma família.
 
@@ -415,7 +435,7 @@ A existência desses papéis no banco não significa que todas as permissões ad
 
 ---
 
-## 🗂️ Categorias financeiras
+## Categorias financeiras
 
 O CRUD de categorias está implementado.
 
@@ -469,7 +489,7 @@ O CRUD foi validado manualmente com Insomnia durante o desenvolvimento.
 
 ---
 
-## 🏦 Contas financeiras
+## Contas financeiras
 
 O backend possui suporte inicial para cadastro e listagem de contas financeiras.
 
@@ -527,7 +547,7 @@ Ainda não existe CRUD completo de contas.
 
 ---
 
-## 💰 Lançamentos financeiros
+## Lançamentos financeiros
 
 O módulo de lançamentos permite registrar receitas e despesas vinculadas à família.
 
@@ -653,15 +673,15 @@ Essa operação altera o lançamento para `EFETIVADO` e registra a data informad
 
 ### Estado da implementação
 
-Os controllers, services, DTOs e repositories foram incorporados à branch de desenvolvimento.
+Os controllers, services, DTOs e repositories integram o backend.
 
 Existem testes unitários de regras de autorização e validação.
 
-A homologação completa com JWT real, PostgreSQL e operações HTTP deve ser concluída antes do uso em produção.
+A homologação de cada fluxo financeiro na versão publicada deve ser verificada antes da abertura pública.
 
 ---
 
-## 📊 Resumos e indicadores financeiros
+## Resumos e indicadores financeiros
 
 A API disponibiliza uma consulta de resumo por competência.
 
@@ -695,9 +715,113 @@ As outras views financeiras já estão disponíveis na estrutura SQL, mas ainda 
 
 ---
 
-## 🔐 Autenticação e segurança
+## Módulo de manutenções e fornecedores
 
-A branch de desenvolvimento utiliza Spring Security com OAuth2 Resource Server.
+O backend possui cadastro e acompanhamento de manutenções vinculadas à família e ao imóvel, além de cadastro de fornecedores utilizados nas cotações. Os registros de manutenção incluem título, descrição, ambiente, tipo, prioridade, status, valor estimado e datas de execução, quando aplicáveis.
+
+Tipos: `PREVENTIVA`, `CORRETIVA`, `REFORMA`, `MELHORIA`.
+
+Prioridades: `BAIXA`, `MEDIA`, `ALTA`, `URGENTE`.
+
+Status: `PLANEJADA`, `EM_COTACAO`, `AGUARDANDO`, `EM_EXECUCAO`, `CONCLUIDA`, `CANCELADA`.
+
+A entidade de manutenção controla transições de status. As situações `CONCLUIDA` e `CANCELADA` impedem alterações de cotações. A V9 introduz versionamento otimista para manutenções. Para operações de alteração de cotações, o repository oferece consulta com bloqueio pessimista por manutenção e família.
+
+## Módulo de cotações
+
+Implementado na branch `feat/modulo-cotacoes`, com validação local por testes automatizados e Insomnia. Permite registrar propostas de fornecedores para uma manutenção, detalhar materiais e serviços, comparar valores e selecionar uma ou mais propostas.
+
+### Endpoints
+
+Prefixo: `/familias/{familiaId}/manutencoes/{manutencaoId}/cotacoes`
+
+| Método | Rota relativa | Operação | Sucesso |
+|---|---|---|---|
+| POST | (prefixo) | Cadastrar cotação | 201 |
+| GET | (prefixo) | Listar cotações | 200 |
+| GET | `/{cotacaoId}` | Detalhar cotação | 200 |
+| PUT | `/{cotacaoId}` | Atualizar cotação | 200 |
+| POST | `/{cotacaoId}/itens` | Adicionar item | 201 |
+| PUT | `/{cotacaoId}/itens/{itemId}` | Atualizar item | 200 |
+| DELETE | `/{cotacaoId}/itens/{itemId}` | Excluir item | 200 |
+| PUT | `/{cotacaoId}/selecionar` | Selecionar cotação | 200 |
+| PUT | `/{cotacaoId}/desmarcar` | Desmarcar cotação | 200 |
+
+Todas as operações exigem autenticação e vínculo ativo com a família. Os IDs de família, manutenção, fornecedor, cotação e item devem respeitar seus respectivos vínculos.
+
+### Cadastro de cotação
+
+```http
+POST /familias/{familiaId}/manutencoes/{manutencaoId}/cotacoes
+Authorization: Bearer SEU_TOKEN_JWT
+Content-Type: application/json
+```
+
+```json
+{
+  "fornecedorId": "UUID_DO_FORNECEDOR",
+  "numeroOrcamento": "ORC-001",
+  "dataCotacao": "2026-12-09",
+  "observacao": "Exemplo fictício de cotação"
+}
+```
+
+Substitua os identificadores por valores válidos. A cotação começa sem itens, não selecionada e com valor total zero.
+
+### Cadastro ou atualização de item
+
+```http
+POST /familias/{familiaId}/manutencoes/{manutencaoId}/cotacoes/{cotacaoId}/itens
+Content-Type: application/json
+Authorization: Bearer SEU_TOKEN_JWT
+```
+
+```json
+{
+  "descricao": "Telha",
+  "marca": "Marca de exemplo",
+  "unidade": "UN",
+  "quantidade": 25,
+  "valorUnitario": 4.00
+}
+```
+
+O subtotal deste item é 100,00. O PostgreSQL calcula o subtotal, e o Service recalcula o valor total da cotação após inclusão, atualização ou exclusão de itens. Valores monetários utilizam `BigDecimal` e o cliente não deve informar o subtotal ou o total como valores autoritativos.
+
+### Seleção múltipla
+
+As operações `selecionar` e `desmarcar` são PUT sem corpo. São idempotentes: repetir uma operação já realizada não deve modificar novamente o estado da cotação. A V11 remove o índice único anterior e cria um índice parcial não exclusivo sobre `(familia_id, manutencao_id)` para registros selecionados.
+
+É possível selecionar simultaneamente fornecedores de materiais e serviços. A seleção de uma proposta não desmarca outras. O sistema ainda não impede a seleção de propostas concorrentes ou itens sobrepostos: cabe ao usuário comparar o escopo antes de selecionar. Seleção não equivale a pagamento, contratação formal ou lançamento financeiro automático.
+
+### Regras de negócio e segurança
+
+- Acesso exige membro ativo da família; membros inativos e usuários externos são bloqueados.
+- Recursos são consultados por identificadores e família; a cotação deve pertencer à manutenção indicada e o item à cotação indicada.
+- Uma cotação sem itens não pode ser selecionada.
+- O último item de uma cotação selecionada não pode ser excluído.
+- Manutenções concluídas ou canceladas não permitem alterações de cotações.
+- O total é recalculado transacionalmente; limites monetários são validados.
+- Não existe endpoint para excluir a cotação inteira nesta versão; desmarcar preserva o histórico.
+- A listagem retorna dados resumidos; o detalhamento retorna os itens. Os nomes de fornecedores são carregados em lote na listagem para evitar consultas N+1.
+
+| HTTP | Significado |
+|---|---|
+| 400 | Dados inválidos ou limite monetário excedido |
+| 401 | Requisição sem autenticação válida |
+| 403 | Usuário sem acesso à família |
+| 404 | Recurso não encontrado no escopo informado |
+| 409 | Conflito com regra de negócio |
+
+### Estado da entrega
+
+39 testes novos: 10 unitários do Service, 7 de integração do Repository, 15 do Controller e 7 de integração da autorização. A suíte completa de 90 testes passou em 09/12/2026. A publicação do módulo e a integração do frontend permanecem pendentes.
+
+---
+
+## Autenticação e segurança
+
+O backend utiliza Spring Security com OAuth2 Resource Server.
 
 A autenticação foi estruturada para aceitar JWTs emitidos pelo Supabase Auth.
 
@@ -729,15 +853,15 @@ spring.security.oauth2.resourceserver.jwt.audiences=authenticated
 
 A autenticação não substitui a autorização por recurso.
 
-**Pendência de segurança:** o `ImovelController` ainda utiliza operações globais de cadastro, consulta, listagem e atualização. A proteção por JWT não impede, por si só, que um usuário autenticado consulte ou altere imóveis que não lhe pertencem.
+**Ponto de auditoria:** a proteção por JWT não substitui a autorização por imóvel. O estado atual dos controles de acesso em `ImovelController` deve ser revalidado antes de abertura pública; a auditoria desta entrega concentrou-se em cotações.
 
-Antes de publicar o sistema para múltiplos usuários, o acesso aos imóveis deverá ser limitado conforme sua associação familiar e a identidade autenticada.
+O endpoint `GET /familias/minhas` permite descobrir os vínculos ativos do usuário autenticado, com `id`, `nome` e `papel` (`ADMIN` ou `MEMBRO`).
 
 O schema `financas` também não deve ser exposto diretamente pela Data API do Supabase.
 
 ---
 
-## ⚙️ Configuração de ambiente
+## Configuração de ambiente
 
 O sistema utiliza variáveis de ambiente para evitar credenciais sensíveis no repositório.
 
@@ -776,7 +900,7 @@ Não armazenar no Git:
 
 ---
 
-## ▶️ Executando a aplicação
+## Executando a aplicação
 
 ### Pré-requisitos
 
@@ -790,29 +914,29 @@ Não armazenar no Git:
 ### Clonar o repositório
 
 ```bash
-git clone https://github.com/Wendersonjose/meu-imovel-api.git
+git clone https://github.com/Wendersonjose/my_house_api.git meu-imovel-api
 ```
 
 ```bash
 cd meu-imovel-api
 ```
 
-### Acessar a branch financeira
+### Acessar a branch de cotações (durante esta entrega)
 
 ```bash
-git checkout feature/modulo-financas-casal
+git switch feat/modulo-cotacoes
 ```
 
 ### Compilar e testar
 
 ```bash
-mvn clean test
+./mvnw clean test
 ```
 
 ### Iniciar a aplicação
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 Com a configuração padrão, a API utiliza a porta 8080.
@@ -839,7 +963,7 @@ A API atua como Resource Server e não implementa um endpoint próprio de login.
 
 ---
 
-## 📖 Swagger e OpenAPI
+## Swagger e OpenAPI
 
 A dependência Springdoc está presente no projeto.
 
@@ -860,7 +984,7 @@ Não habilitar o Swagger publicamente em produção sem uma revisão de seguran�
 
 ---
 
-## 🧪 Estratégia de testes
+## Estratégia de testes
 
 O projeto utiliza:
 
@@ -910,23 +1034,47 @@ O projeto utiliza:
 
 O teste unitário `LancamentoServiceTest` possui quatro cenários implementados.
 
-### Validação pendente
+### Resultado da suíte completa
 
-Ainda é necessário consolidar a execução da suíte completa e homologar os fluxos de contas e lançamentos com requisições HTTP reais e JWT válido.
+Execução local em 09/12/2026 às 09:01:
 
-A presença dos testes no repositório não deve ser interpretada como garantia de aprovação de todos os testes em qualquer ambiente.
+| Grupo | Testes aprovados |
+|---|---:|
+| Suíte anterior | 51 |
+| CotacaoServiceTest | 10 |
+| CotacaoRepositoryIntegracaoTest | 7 |
+| CotacaoControllerTest | 15 |
+| CotacaoAutorizacaoIntegracaoTest | 7 |
+| **Total** | **90** |
+
+```text
+Tests run: 90, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+Os testes de autorização usam Service, repositories e PostgreSQL reais, sem Mockito. Os testes do Controller usam MockMvc e JWT simulado. A homologação da API publicada com JWT real continua necessária.
 
 ### Executar testes
 
-```bash
-mvn clean test
+O perfil `test` utiliza PostgreSQL local no banco `meu_imovel_test`. Configure `TEST_DB_USERNAME` e `TEST_DB_PASSWORD` com as credenciais do banco local. Não utilize o banco de produção.
+
+No PowerShell:
+
+```powershell
+$env:TEST_DB_USERNAME = "postgres"
+$senha = Read-Host "Senha do PostgreSQL local" -AsSecureString
+$env:TEST_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $senha).Password
+Remove-Variable senha
+.\mvnw.cmd clean test
 ```
+
+A senha não deve ser incluída no código, em logs ou commits. As variáveis configuradas dessa forma pertencem à sessão do terminal.
 
 ---
 
-## 📁 Módulo de documentos — planejado
+## Módulo de documentos — estrutura de banco disponível
 
-O próximo módulo funcional será destinado à gestão de documentos relacionados à aquisição do imóvel.
+As migrations V6 e V7 disponibilizam metadados de documentos e exclusão lógica. Os requisitos abaixo descrevem a finalidade do módulo; os contratos HTTP e a situação de cada operação não foram auditados nesta entrega.
 
 ### Requisitos
 
@@ -958,13 +1106,13 @@ O PostgreSQL deverá manter os metadados e os vínculos dos documentos.
 
 As operações de upload e download precisam validar a identidade do usuário e sua autorização de acesso ao imóvel ou lançamento correspondente.
 
-**Status:** não implementado.
+**Status:** estrutura de banco disponível; cobertura funcional e integração de armazenamento a confirmar em auditoria específica.
 
 ---
 
-## 🖥️ Frontend — planejado
+## Frontend — repositório separado
 
-Será desenvolvida uma aplicação web unificada para acesso pelo computador e celular.
+A aplicação web é desenvolvida no repositório [my_house_frontend](https://github.com/Wendersonjose/my_house_frontend), separado do backend, para acesso pelo computador e celular.
 
 ### Tecnologias previstas
 
@@ -994,11 +1142,11 @@ A interface deverá possuir identidade visual própria, componentes reutilizáve
 
 A referência funcional do módulo financeiro é o NossaGrana, com adaptação de conceitos e gráficos ao sistema Minha Casa, respeitando as licenças de software aplicáveis.
 
-**Status:** ainda não implementado neste repositório.
+**Status:** projeto separado em desenvolvimento. Integração do módulo de cotações pendente.
 
 ---
 
-## 🧭 Roadmap
+## Roadmap
 
 ### Fase 1 — Imóveis
 
@@ -1040,12 +1188,24 @@ A referência funcional do módulo financeiro é o NossaGrana, com adaptação d
 - [ ] Implementar operações de orçamento.
 - [ ] Implementar saldo financeiro consolidado.
 - [ ] Implementar paginação e filtros avançados.
-- [ ] Consolidar testes de integração e segurança.
+- [x] Consolidar a suíte local de testes (90 aprovados nesta entrega).
+
+### Manutenções, fornecedores e cotações
+
+- [x] Criar estrutura de manutenções e versionamento (V8 e V9).
+- [x] Criar estrutura de fornecedores, cotações e itens (V10).
+- [x] Implementar nove endpoints de cotações.
+- [x] Implementar cálculo de valores e seleção múltipla (V11).
+- [x] Validar isolamento entre famílias, regras de seleção e persistência.
+- [x] Executar suíte completa com 90 testes aprovados.
+- [ ] Publicar e homologar a versão de cotações.
+- [ ] Integrar cotações ao frontend.
 
 ### Fase 3 — Documentos
 
 - [ ] Definir modelagem dos documentos.
-- [ ] Criar migration de metadados.
+- [x] Criar migration de metadados (V6).
+- [x] Criar estrutura de exclusão lógica (V7).
 - [ ] Definir armazenamento privado.
 - [ ] Implementar upload.
 - [ ] Implementar download autenticado.
@@ -1086,65 +1246,32 @@ A referência funcional do módulo financeiro é o NossaGrana, com adaptação d
 
 ---
 
-## 🌿 Estratégia de branches
+## Estratégia de branches
 
-### `main`
+- `main`: branch principal; recebe alterações revisadas por pull request.
+- `feat/modulo-cotacoes`: branch desta entrega, com o módulo de cotações e a V11. A versão foi validada localmente; commit final, push, pull request e merge ainda pendentes.
+- `feature/modulo-financas-casal`: branch histórica de desenvolvimento financeiro.
 
-Branch principal do projeto.
+Repositório backend: https://github.com/Wendersonjose/my_house_api
 
-Atualmente contém a implementação inicial de imóveis, sem a integração das funcionalidades financeiras desenvolvidas posteriormente.
-
-### `feature/modulo-financas-casal`
-
-Branch de desenvolvimento do módulo financeiro familiar.
-
-Contém:
-
-- Flyway V4 e V5.
-- Integração com Spring Security.
-- Validação de JWT Supabase.
-- Autorização financeira por família.
-- Categorias.
-- Contas.
-- Lançamentos.
-- Resumos financeiros.
-- Testes automatizados associados.
-
-### Pull requests
-
-**PR #1 — Estrutura do módulo financeiro**
-
-https://github.com/Wendersonjose/meu-imovel-api/pull/1
-
-Status em 04/11/2026: aberto como rascunho, sem integração à `main`.
-
-**PR #2 — V1 de contas e lançamentos**
-
-https://github.com/Wendersonjose/meu-imovel-api/pull/2
-
-Status em 04/11/2026: integrado à branch `feature/modulo-financas-casal`.
-
-O merge do PR #2 na branch financeira não significa que o módulo foi publicado na `main` ou em produção.
+O deploy no Railway deve ocorrer após a integração aprovada, com conferência das variáveis de ambiente, histórico do Flyway e banco de destino.
 
 ---
 
-## ⚠️ Pendências prioritárias
+## Pendências prioritárias
 
-Antes de considerar a API pronta para produção:
+1. Integrar as alterações de cotações à branch principal e validar o deploy no Railway.
+2. Homologar a API publicada com JWT válido e integrar o frontend de cotações.
+3. Revalidar a autorização por recurso nos demais módulos antes de abertura pública.
+4. Revisar os fluxos financeiros, incluindo FGTS, para evitar dupla contabilização.
+5. Rever privilégios de banco, exposição do schema financeiro e armazenamento privado de documentos.
+6. Revisar backups, restauração, observabilidade e procedimentos de recuperação.
 
-1. Corrigir a autorização de leitura e alteração de imóveis.
-2. Validar JWT real e acesso cruzado entre famílias.
-3. Executar a suíte completa de testes no ambiente configurado.
-4. Homologar cadastro, atualização e pagamento dos lançamentos pelo Insomnia.
-5. Garantir o tratamento correto de movimentações relacionadas ao FGTS, evitando dupla contabilização.
-6. Rever privilégios de banco e exposição do schema financeiro.
-7. Definir o armazenamento seguro de documentos e comprovantes.
-8. Revisar migrações, backups e procedimentos de recuperação.
-9. Integrar as alterações aprovadas à branch principal.
+A suíte local aprovada não constitui homologação de produção nem auditoria completa de segurança.
 
 ---
 
-## 📐 Princípios de desenvolvimento
+## Princípios de desenvolvimento
 
 O projeto segue as seguintes decisões:
 
@@ -1169,25 +1296,21 @@ O desenvolvimento prioriza a compreensão dos conceitos de Java, Spring Boot, ba
 
 ---
 
-## 📌 Estado do desenvolvimento
+## Estado do desenvolvimento
 
-**Última revisão deste documento:** 04 de novembro de 2026.
+**Última revisão deste documento:** 09 de dezembro de 2026.
 
-O backend possui uma base funcional para cadastro imobiliário e uma primeira versão do módulo financeiro familiar na branch de desenvolvimento.
+O backend possui módulos de imóveis, finanças familiares, manutenção, fornecedores e cotações, com estrutura de documentos no banco. A entrega atual de cotações passou por testes unitários, de integração, de Controller, de autorização e testes manuais. Foram aprovados 90 testes na execução conjunta.
 
-As próximas prioridades são finalizar a homologação dos lançamentos financeiros, validar as movimentações associadas ao FGTS e iniciar o módulo de documentos.
-
-O frontend React/TypeScript será desenvolvido após a consolidação dos contratos de API necessários.
-
-O sistema permanece em desenvolvimento e não deve ser considerado homologado para uso público ou multiusuário em produção.
+A próxima etapa é integrar a branch `feat/modulo-cotacoes`, validar a publicação no Railway e liberar a integração do frontend de cotações. O sistema não deve ser considerado homologado para abertura pública ou multiusuário irrestrito apenas com base nesta validação local.
 
 ---
 
-## 👨‍💻 Autor
+## Autor
 
 **Wenderson José da Silva**
 
-Desenvolvedor Full Stack.
+Estudante de engenharia de software, com foco em desenvolvimento Full Stack.
 
 Projeto desenvolvido para aplicação prática de engenharia de software, Java, Spring Boot, PostgreSQL, segurança, arquitetura de APIs REST e gestão financeira.
 
